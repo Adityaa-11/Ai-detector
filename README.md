@@ -1,274 +1,95 @@
-# ContentVerify - AI & Plagiarism Detection SaaS
+# ContentVerify
 
-A production-ready AI content detection and plagiarism checking platform with **80%+ accuracy**.
+An AI detector for students. Paste an essay, see which passages read like AI. Free up to a monthly word limit, then paid plans.
 
-![ContentVerify](public/placeholder-logo.svg)
+Next.js on Vercel, Supabase for accounts and usage, Stripe for payments. The detector runs inside the app, so there is no AI API bill.
 
-## Features
+| | Guest | Free | Premium | Professional |
+|---|---|---|---|---|
+| Words a month | 2,000 | 10,000 | 300,000 | 500,000 |
+| Characters per check | 5,000 | 10,000 | 50,000 | 150,000 |
+| Price | $0 | $0 | $9.99, or $71.88 a year | $19.99, or $143.88 a year |
 
-- 🤖 **AI Content Detection** - Detect ChatGPT, GPT-4, Claude, and other AI-generated text
-- 📝 **Plagiarism Checking** - Compare against document databases
-- 📊 **Sentence-level Analysis** - See exactly which parts are AI-generated
-- 📁 **File Upload Support** - Analyze TXT, PDF, and DOCX files
-- 🚀 **Fast Processing** - Results in seconds
-- 📱 **Responsive Design** - Works on all devices
+Limits and prices live in `lib/plans.ts`.
 
-## Tech Stack
+## Launch checklist
 
-### Frontend
-- **Next.js 16** - React framework
-- **TypeScript** - Type safety
-- **Tailwind CSS 4** - Styling
-- **Radix UI** - Accessible components
-- **Lucide Icons** - Beautiful icons
+The checker works for guests as soon as it is deployed. These steps turn on the rest.
 
-### Backend
-- **Python 3.9+** - Backend language
-- **FastAPI** - High-performance API framework
-- **PyTorch** - Deep learning
-- **Transformers** - Pre-trained models
-- **Sentence Transformers** - Semantic similarity
+1. **Sign-in links.** Supabase > Authentication > URL Configuration. Set Site URL to the live address and add `https://YOUR-SITE/**` to Redirect URLs.
+2. **Email.** Supabase's built-in sender only delivers to members of your own Supabase team. Add an SMTP provider under Authentication > Emails > SMTP Settings. Keep Confirm email on, or people can farm free accounts.
+3. **Hosting plan.** Vercel's free Hobby plan is for non-commercial use, so move to Pro before taking payments.
+4. **Payments.** With a Stripe account, run this once (use a test key first):
 
-## Detection Methods
+   ```bash
+   STRIPE_SECRET_KEY=... npm run stripe:setup -- https://YOUR-SITE
+   ```
 
-Based on academic research for 80%+ accuracy:
+   It creates the plans, billing page and webhook, then prints the webhook secret. Add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Vercel and redeploy. Paid buttons say "Opening soon" until both are set.
+5. **Going from test to live Stripe.** Run the setup again with the live key, swap both variables, and clear test customers with `delete from public.subscriptions;`.
+6. Set `NEXT_PUBLIC_SITE_URL`, and `NEXT_PUBLIC_SUPPORT_EMAIL` if you want a contact link.
 
-| Method | Accuracy | Speed |
-|--------|----------|-------|
-| RoBERTa Classifier | 94-96% | Fast |
-| Fast-DetectGPT | 85-90% | Medium |
-| Ensemble (Combined) | 80-90%+ | Fast |
+## How it works
 
-## Quick Start
+- `lib/detector.ts` splits text into passages of up to 180 words and scores each with two small open models. The overall score is the average, weighted by words.
+- `app/api/detect` takes words from the monthly allowance before scanning and gives them back if the scan fails. The database does this in one step, so parallel requests can't overspend.
+- Essay text is never stored. Signed-in history keeps the date, word count, score and first eight words.
+- Stripe webhooks are only a hint that something changed. The app then reads the current subscription from Stripe, so late, repeated or out-of-order events do no harm.
+- The database functions refuse to run without `APP_SERVER_KEY`. Supabase's advisor lists them as publicly callable. That is expected.
+- A daily cron clears old counters, which also stops Supabase from pausing the free project.
 
-### Prerequisites
+## How accurate is it
 
-- Node.js 18+ and pnpm
-- Python 3.9+
-- 8GB+ RAM recommended (for ML models)
+Measured with `scripts/calibrate.mts` on the essays from [Liang et al. 2023](https://github.com/Weixin-Liang/ChatGPT-Detector-Bias), plus 6 passages from a newer model. Share marked "Reads like AI":
 
-### 1. Clone & Install Frontend
+| Human writing | Marked AI |
+|---|---|
+| College application essays (70) | 0% |
+| US student essays (88) | 0% |
+| Stanford CS abstracts (145) | 6% |
+| TOEFL essays by English learners (91) | 13% |
 
-```bash
-# Install frontend dependencies
-pnpm install
+| AI writing | Marked AI |
+|---|---|
+| GPT-3.5 college essays (31) | 100% |
+| GPT-3.5 abstracts (145) | 90% |
+| Same abstracts, prompted to sound better (145) | 58% |
+| Same essays, prompted to sound better (31) | 45% |
+| Newer model (6) | 17%. Of the other five, 3 were "Unclear" and 2 passed as human |
 
-# Create environment file
-cp .env.example .env.local
-```
+AUROC is 0.929. The cutoffs were chosen on this same data, so expect somewhat worse results in the wild. It is weakest on newer models and reworded text. That is why the site never calls a score proof.
 
-### 2. Setup Python Backend
-
-```bash
-# Navigate to backend
-cd backend
-
-# Create virtual environment (recommended)
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-### 3. Run Both Servers
-
-**Terminal 1 - Backend (Python):**
-```bash
-cd backend
-uvicorn api:app --reload --port 8000
-```
-
-**Terminal 2 - Frontend (Next.js):**
-```bash
-pnpm dev
-```
-
-### 4. Open the App
-
-Visit [http://localhost:3000](http://localhost:3000)
-
-## API Endpoints
-
-The Python backend provides these endpoints:
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/detect` | POST | Full AI + plagiarism detection |
-| `/api/ai-detect` | POST | AI detection only |
-| `/api/plagiarism` | POST | Plagiarism detection only |
-| `/api/compare` | POST | Compare two texts |
-| `/api/upload` | POST | Upload and analyze file |
-| `/api/health` | GET | Health check |
-| `/docs` | GET | API documentation (Swagger) |
-
-### Example API Request
+## Develop
 
 ```bash
-curl -X POST http://localhost:8000/api/detect \
-  -H "Content-Type: application/json" \
-  -d '{
-    "text": "Your text to analyze here...",
-    "check_ai": true,
-    "check_plagiarism": false,
-    "include_highlights": true
-  }'
+npm install
+cp .env.example .env.local   # fill in
+npm run dev
+npm test                     # unit tests
 ```
 
-### Example Response
+### Set up from scratch
 
-```json
-{
-  "ai_probability": 0.87,
-  "human_probability": 0.13,
-  "verdict": "AI Generated",
-  "confidence": "high",
-  "word_count": 150,
-  "processing_time": 0.523,
-  "request_id": "abc123def456",
-  "sentences": [
-    {
-      "sentence": "This is the first sentence...",
-      "ai_probability": 0.92,
-      "is_ai": true,
-      "color": "#FF6B6B"
-    }
-  ]
-}
+Run `supabase/migrations/0001_init.sql` on a new Supabase project, then store the hash of your `APP_SERVER_KEY`:
+
+```sql
+insert into app_private.server_key (sha256) values ('<output of: printf %s "$APP_SERVER_KEY" | shasum -a 256>');
 ```
 
-## Deployment
+### End-to-end test
 
-### Frontend (Vercel)
+`npm run e2e` drives the built app in Chromium with a local Supabase and a fake Stripe. It resets the local database.
 
-1. Push to GitHub
-2. Import to Vercel
-3. Set `BACKEND_URL` environment variable to your deployed backend URL
-4. Deploy
-
-### Backend (Railway/Render/Fly.io)
-
-1. Push backend folder to a separate repo
-2. Deploy to your preferred platform
-3. Set up GPU instance for faster inference (optional)
-4. Update frontend `BACKEND_URL`
-
-### Example Vercel + Railway Setup
-
-```
-Frontend: https://your-app.vercel.app
-Backend:  https://your-api.railway.app
-```
-
-## Configuration
-
-### Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `BACKEND_URL` | Python backend API URL | `http://localhost:8000` |
-
-### Backend Configuration
-
-Edit `backend/api.py` to customize:
-
-```python
-# Enable Fast-DetectGPT for higher accuracy (slower)
-ai_detector = EnsembleDetector(
-    use_roberta=True,
-    use_fast_detect=True  # Set to True for higher accuracy
-)
-```
-
-## Accuracy Expectations
-
-| Text Type | Expected Accuracy |
-|-----------|-------------------|
-| Pure ChatGPT output | 90-95% |
-| GPT-4 output | 85-90% |
-| Paraphrased AI | 70-80% |
-| Mixed human/AI | 65-75% |
-| Human written | 95%+ (low false positives) |
-
-## Monetization Ideas
-
-1. **Freemium Model** - Free tier with limits, paid for unlimited
-2. **API Access** - Sell API credits to developers
-3. **Enterprise Plans** - Bulk pricing for institutions
-4. **White-label** - License to other companies
-
-### Pricing Tiers Example
-
-| Plan | Price | Checks/Month | Features |
-|------|-------|--------------|----------|
-| Free | $0 | 10 | Basic AI detection |
-| Pro | $19/mo | 500 | + Plagiarism, API |
-| Business | $49/mo | 2,000 | + Priority, Reports |
-| Enterprise | Custom | Unlimited | + White-label, SLA |
-
-## Development
-
-### Project Structure
-
-```
-ai-detection-webpage/
-├── app/                    # Next.js app directory
-│   ├── api/               # API routes (proxy to backend)
-│   ├── globals.css        # Global styles
-│   ├── layout.tsx         # Root layout
-│   └── page.tsx           # Home page
-├── backend/               # Python backend
-│   ├── api.py            # FastAPI server
-│   ├── detection.py      # Detection algorithms
-│   └── requirements.txt  # Python dependencies
-├── components/            # React components
-│   ├── checker-section.tsx
-│   ├── results-display.tsx
-│   └── ui/               # UI components
-├── lib/                   # Utilities
-│   ├── types.ts          # TypeScript types
-│   └── utils.ts          # Helper functions
-└── public/               # Static assets
-```
-
-### Adding New Detection Methods
-
-1. Implement detector class in `backend/detection.py`
-2. Add to `EnsembleDetector` with appropriate weight
-3. Update API response types if needed
-
-## Troubleshooting
-
-### "Backend service unavailable"
-
-Make sure the Python backend is running:
 ```bash
-cd backend
-uvicorn api:app --reload --port 8000
+npx supabase start
+export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<from supabase status>
+export E2E_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL E2E_SUPABASE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+export E2E_SQL="docker exec -i supabase_db_contentverify psql -U postgres -v ON_ERROR_STOP=1 -At"
+npm run build && npm run e2e
 ```
 
-### "CUDA out of memory"
-
-Reduce model size or use CPU:
-```python
-# In detection.py
-self.device = "cpu"  # Force CPU
-```
-
-### "Module not found" errors
-
-Install missing dependencies:
-```bash
-pip install -r requirements.txt
-```
-
-## License
-
-MIT License - feel free to use for commercial purposes.
+Set `E2E_CHROMIUM` to a Chromium binary if Playwright's own is not installed.
 
 ## Credits
 
-- Detection methods based on academic research (see spec file)
-- UI components from [shadcn/ui](https://ui.shadcn.com)
-- Icons from [Lucide](https://lucide.dev)
-
+Models: [Deckard618/textdet](https://huggingface.co/Deckard618/textdet) (Ettin 68M) and [limanup/e5-small](https://huggingface.co/limanup/e5-small). Both are published under the MIT license. See `THIRD_PARTY.md`.

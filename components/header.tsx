@@ -1,40 +1,22 @@
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { ShieldCheck } from "lucide-react"
+'use client'
+import Link from 'next/link'
+import { useAccount } from './account-context'
 
 export function Header() {
+  const { account } = useAccount()
   return (
-    <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-50">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5 text-primary-foreground" />
-          </div>
-          <span className="font-semibold text-lg">ContentVerify</span>
+    <header className="no-print border-b border-line bg-sheet">
+      <nav className="wrap flex min-h-16 items-center gap-1 sm:gap-3" aria-label="Main">
+        <Link href="/" className="mr-auto text-lg font-bold tracking-tight text-ink no-underline">
+          Content<span className="bg-mark px-0.5">Verify</span>
         </Link>
-
-        <nav className="hidden md:flex items-center gap-6">
-          <Link href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-            Features
-          </Link>
-          <Link href="#pricing" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-            Pricing
-          </Link>
-          <Link href="#api" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-            API
-          </Link>
-          <Link href="#docs" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-            Documentation
-          </Link>
-        </nav>
-
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm">
-            Sign In
-          </Button>
-          <Button size="sm">Get Started</Button>
-        </div>
-      </div>
+        <Link href="/pricing" className="px-2 py-3 text-ink no-underline hover:underline">Pricing</Link>
+        {account?.email ? (
+          <Link href="/account" className="btn-quiet">Account</Link>
+        ) : (
+          <Link href="/login" className="btn-quiet">Sign in</Link>
+        )}
+      </nav>
     </header>
   )
 }
