@@ -2,7 +2,7 @@
 // Copies live in .next/cache too, which Vercel keeps between builds, so a build still
 // works if Hugging Face is down.
 import { createHash } from 'node:crypto'
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 const A = 'https://huggingface.co/Deckard618/textdet/resolve/8b677e1bd3bc6421ae710352cda13ca65502147b/ettin-68m'
@@ -51,4 +51,10 @@ await Promise.all(
     if (!(await matches(cached, hash))) await copyFile(file, cached)
   }),
 )
+// Vercel packs every platform's copy of the runtime, which breaks its 250 MB limit.
+if (process.env.VERCEL) {
+  const bin = 'node_modules/onnxruntime-node/bin/napi-v6'
+  for (const dir of ['darwin', 'win32', 'linux/arm64'])
+    await rm(path.join(bin, dir), { recursive: true, force: true })
+}
 console.log('Detector model ready')
