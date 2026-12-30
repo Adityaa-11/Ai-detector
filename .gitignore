@@ -1,36 +1,13 @@
-# Dependencies
 node_modules/
-backend/venv/
-__pycache__/
-*.pyc
-
-# Environment
-.env
-.env.local
-.env.production
-
-# Build
 .next/
 out/
-dist/
-
-# IDE
-.idea/
-.vscode/
-*.swp
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Logs
+.env*
+!.env.example
+model/
 *.log
-npm-debug.log*
-
-# Cache
-.cache/
-*.cache
-
-# Hugging Face models (will be downloaded on Railway)
-backend/*.pt
-backend/*.bin
+.DS_Store
+.vercel
+next-env.d.ts
+*.tsbuildinfo
+supabase/.temp
+supabase/.branches
