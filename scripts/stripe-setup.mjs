@@ -1,11 +1,11 @@
 // Creates the products, prices, billing page and webhook in Stripe. Safe to run again.
-//   STRIPE_SECRET_KEY=... node scripts/stripe-setup.mjs https://your-site.com
+// Put STRIPE_SECRET_KEY in .env.local, then: npm run stripe:setup -- https://your-site.com
 import Stripe from 'stripe'
 import { lookupKey, PLANS, PRICES, productId } from '../lib/plans.ts'
 
 const site = process.argv[2]?.replace(/\/+$/, '')
 if (!process.env.STRIPE_SECRET_KEY || !site?.startsWith('https://')) {
-  console.error('Usage: STRIPE_SECRET_KEY=... npm run stripe:setup -- https://your-site.com')
+  console.error('Put STRIPE_SECRET_KEY in .env.local, then run: npm run stripe:setup -- https://your-site.com')
   process.exit(1)
 }
 const mock = process.env.STRIPE_MOCK_PORT

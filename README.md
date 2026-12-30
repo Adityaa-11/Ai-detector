@@ -19,10 +19,10 @@ The checker works for guests as soon as it is deployed. These steps turn on the 
 1. **Sign-in links.** Supabase > Authentication > URL Configuration. Set Site URL to the live address and add `https://YOUR-SITE/**` to Redirect URLs.
 2. **Email.** Supabase's built-in sender only delivers to members of your own Supabase team. Add an SMTP provider under Authentication > Emails > SMTP Settings. Keep Confirm email on, or people can farm free accounts.
 3. **Hosting plan.** Vercel's free Hobby plan is for non-commercial use, so move to Pro before taking payments.
-4. **Payments.** With a Stripe account, run this once (use a test key first):
+4. **Payments.** With a Stripe account, put `STRIPE_SECRET_KEY=...` in `.env.local` (a test key first), then run this once:
 
    ```bash
-   STRIPE_SECRET_KEY=... npm run stripe:setup -- https://YOUR-SITE
+   npm run stripe:setup -- https://YOUR-SITE
    ```
 
    It creates the plans, billing page and webhook, then prints the webhook secret. Add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Vercel and redeploy. Paid buttons say "Opening soon" until both are set.
