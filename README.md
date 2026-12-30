@@ -25,7 +25,7 @@ The checker works for guests as soon as it is deployed. These steps turn on the 
    npm run stripe:setup -- https://YOUR-SITE
    ```
 
-   It creates the plans, billing page and webhook, then prints the webhook secret. Add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Vercel and redeploy. Paid buttons say "Opening soon" until both are set.
+   It creates the plans, billing page and webhook, then prints the webhook secret. Add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Vercel and redeploy. Until both are set, the pricing page offers "Tell me when paid plans open" instead. To see who asked, run `select * from app_private.waitlist;` in the Supabase SQL editor.
 5. **Going from test to live Stripe.** Run the setup again with the live key, swap both variables, and clear test customers with `delete from public.subscriptions;`.
 6. Set `NEXT_PUBLIC_SITE_URL`, and `NEXT_PUBLIC_SUPPORT_EMAIL` if you want a contact link.
 
@@ -70,7 +70,7 @@ npm test                     # unit tests
 
 ### Set up from scratch
 
-Run `supabase/migrations/0001_init.sql` on a new Supabase project, then store the hash of your `APP_SERVER_KEY`:
+Run the files in `supabase/migrations` in order on a new Supabase project, then store the hash of your `APP_SERVER_KEY`:
 
 ```sql
 insert into app_private.server_key (sha256) values ('<output of: printf %s "$APP_SERVER_KEY" | shasum -a 256>');

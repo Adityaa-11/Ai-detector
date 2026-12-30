@@ -3,6 +3,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { PLANS, PRICES, type Interval, type PaidPlan } from '@/lib/plans'
 import { post, useAccount } from './account-context'
+import { NotifyMe } from './notify-me'
 
 const usd = (cents: number) => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 ? 2 : 0 })
 const n = (x: number) => x.toLocaleString('en-US')
@@ -29,7 +30,7 @@ export function Plans() {
   }
 
   const button = (plan: PaidPlan) => {
-    if (account && !account.paymentsOn) return <button className="btn-quiet w-full" disabled>Opening soon</button>
+    if (account && !account.paymentsOn) return <NotifyMe plan={plan} email={account.email} />
     if (account?.plan === plan) return <button className="btn-quiet w-full" onClick={() => router.push('/account')}>Your plan</button>
     return (
       <button className="btn w-full" disabled={!account || !!busy} onClick={() => choose(plan)}>

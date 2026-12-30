@@ -85,3 +85,5 @@ export const setSubscription = (
 
 export const deleteUser = (userId: string) => rpc<void>('app_delete_user', { p_user: userId })
 export const cleanup = () => rpc<void>('app_cleanup', {})
+export const joinWaitlist = (email: string, plan: string, rateSubject: string) =>
+  rpc<boolean>('app_join_waitlist', { p_email: email, p_plan: plan, p_rate_subject: rateSubject })
